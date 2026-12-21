@@ -130,3 +130,54 @@ test('LRC time, repeated stamps, global offset, plain and empty lyrics', () => {
   assert.equal(lyrics('yes\nno', 80)[1].at, 40)
   assert.deepEqual(lyrics('', 80), [])
 })
+test('long lyrics fit on phones without shifting later timestamps or losing words', () => {
+  const phrase = 'The cat came back with a very small hat, playing a solo on the keyboard'
+  const lines = lyrics('[00:10] ' + phrase + '\n[00:20] And so it goes', 30)
+  assert.equal(lines.length, 3)
+  assert.equal(lines[0].at, 10)
+  assert.ok(lines[1].at > 10 && lines[1].at < 20)
+  assert.equal(lines[2].at, 20)
+  assert.equal(
+    lines
+      .slice(0, 2)
+      .map((l) => l.text)
+      .join(' '),
+    phrase,
+  )
+  const unbroken = '🎸'.repeat(90)
+  const units = lyrics(unbroken, 20)
+  assert.equal(units.map((l) => l.text).join(''), unbroken)
+  assert.ok(units.every((l) => Array.from(l.text).length <= 40))
+  assert.ok(lyrics(phrase, 20).every((l) => l.text.length <= 40))
+})
+test('saved links can be found again when their YouTube title arrives asynchronously', () => {
+  const song = fromURL('7X_aj8QyG9v')
+  assert.equal(search('a karaoke puppy', [song]).length, 0)
+  song.title = 'A puppy at the piano'
+  assert.equal(search('a karaoke puppy', [song])[0], song)
+})
+test('saved YouTube titles return on reload, even before the next browser write', async (t) => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const id = 'K2i9npn_Q21'
+  const title = 'The returning cat'
+  let value = JSON.stringify({ custom: { [id]: title }, favorites: ['yt-' + id] })
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: () => value,
+      setItem: (_, json) => {
+        value = json
+      },
+    },
+  })
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor)
+    else delete globalThis.localStorage
+  })
+  const { settings, toggle } = await import('../src/store.ts')
+  assert.equal(settings.custom[id], title)
+  assert.equal(getSong('yt-' + id).title, title)
+  toggle('favorites', 'yt-' + id)
+  assert.deepEqual(settings.custom, {})
+  assert.deepEqual(JSON.parse(value).custom, {})
+})

@@ -12,7 +12,7 @@ import {
   type Song,
   type Video,
 } from '../data/songs.ts'
-import { save, settings, toggle, tr as t, type Mode } from '../store.ts'
+import { save, settings, toggle, formatScore, tr as t, type Mode } from '../store.ts'
 import { duration } from '../data/tunes.ts'
 import band from '../art/headliners.webp'
 import { bolt, brand, clock, esc, icon, must, sleeve, tip, toast, yt } from './mark.ts'
@@ -122,7 +122,7 @@ function row(s: Song, i: number, queue = false) {
  <button class="row-main" data-do="play" data-song="${s.id}" aria-label="${playLabel(s)}">
  <span class="mini">${sleeve(s.art)}${icon('Play', 19, true)}</span>
  <span class="details"><strong class="name">${esc(s.title)}</strong><span class="by">${s.kind === 'video' ? yt : icon('AudioLines', 15)}<span>${esc(s.artist)}</span></span></span>
- <span class="best">${best && best.score > 0 ? icon('Trophy', 15) + best.score.toLocaleString() : ''}</span>
+ <span class="best">${best && best.score > 0 ? icon('Trophy', 15) + formatScore(best.score) : ''}</span>
  ${info(s)}<span class="duration">${len}</span></button>
  ${favorite(s)}${queue ? tip('add', t('Remove', 'Usuń') + ' ' + s.title, 'X', { id: s.id }) : add(s)}
  </div>`
@@ -173,7 +173,7 @@ const guide =
   () => `<div class="dialog-top"><h2>${t('How to play', 'Jak grać')}</h2>${tip('close', t('Close', 'Zamknij'), 'X')}</div>
  <div class="guide-item">${icon('Search', 24)}<div><h3>${t('Find your tune', 'Znajdź piosenkę')}</h3><p>${t('Pick a song or paste a YouTube karaoke link. Use the heart to save it or the list button to build a queue.', 'Wybierz piosenkę lub wklej link do karaoke na YouTube. Serce zapisuje utwór, a przycisk listy dodaje go do kolejki.')}</p></div></div>
  <div class="guide-item">${icon('MicVocal', 24)}<div><h3>${t('Sing with mic', 'Z mikrofonem')}</h3><p>${t('Follow the lyrics. Studio tracks score your pitch in any octave. On YouTube, keep your voice going to build a streak. Wear headphones so the mic only hears you. Audio stays on this device.', 'Śpiewaj z tekstem. Utwory ze studia oceniają wysokość głosu w dowolnej oktawie. Na YouTube punktujemy aktywność wokalną. Załóż słuchawki, by mikrofon słyszał tylko Ciebie. Dźwięk nie opuszcza urządzenia.')}</p></div></div>
- <div class="guide-item">${icon('Gamepad2', 25)}<div><h3>${t('Simulation', 'Symulacja')}</h3><p>${t('No mic needed. Press Space or tap the pad as each note reaches the line. On YouTube, tap along to the beat. Try Autoplay to watch the band perform.', 'Bez mikrofonu. Wciśnij spację lub dotknij pola, gdy nuta dojdzie do linii. Na YouTube graj do rytmu. Włącz automat, by zobaczyć występ zespołu.')}</p></div></div>
+ <div class="guide-item">${icon('Gamepad2', 25)}<div><h3>${t('Simulation', 'Symulacja')}</h3><p>${t('No mic needed. Press Space or tap the pad as each note reaches the line. On YouTube, tap along to the beat. Choose Watch demo to see the band perform.', 'Bez mikrofonu. Wciśnij spację lub dotknij pola, gdy nuta dojdzie do linii. Na YouTube graj do rytmu. Wybierz „Obejrzyj pokaz”, żeby zobaczyć występ zespołu.')}</p></div></div>
  <button type="button" class="chunk primary" data-do="close">${t('Got it', 'Jasne')} ${icon('Check')}</button>`
 
 export class Library {
@@ -201,6 +201,7 @@ export class Library {
     this.app.addEventListener('input', this.input, { signal })
     this.app.addEventListener('submit', this.submit, { signal })
     document.addEventListener('keydown', this.key, { signal })
+    document.addEventListener('paste', this.paste, { signal })
     window.scrollTo(0, this.y)
     if (this.lastID) {
       this.app
@@ -218,6 +219,20 @@ export class Library {
   </div><dialog class="help box" aria-labelledby="help-title">${guide().replace('<h2>', '<h2 id="help-title">')}</dialog>`
     this.refresh()
   }
+  // A visitor returning from YouTube can paste the copied link anywhere
+  // on the songbook. Only an explicit paste event can supply the text.
+  private paste = (e: ClipboardEvent) => {
+    if (this.view !== 'library' || this.app.querySelector('dialog[open]')) return
+    const link = e.clipboardData?.getData('text/plain').trim()
+    if (!link || link.length > 700 || !link.includes('/') || !videoId(link)) return
+    e.preventDefault()
+    const input = must<HTMLInputElement>('#query')
+    input.value = link
+    this.setQuery(link)
+    input.focus({ preventScroll: true })
+    input.select()
+    input.scrollIntoView({ block: 'center' })
+  }
   private async resolveLink(id: string, song: Video) {
     // Only an explicit YouTube URL is sent for public title metadata. Regular
     // search terms and IDs typed on their own are resolved locally.
@@ -233,6 +248,7 @@ export class Library {
       if (typeof info.title !== 'string') return
       song.title = info.title.slice(0, 160)
       if (typeof info.author_name === 'string') song.artist = info.author_name.slice(0, 80)
+      if (Object.hasOwn(settings.custom, id)) save()
       if (this.view === 'library' && !this.abort?.signal.aborted && videoId(this.query) === id) this.refresh()
     } catch {
       this.metadata.delete(id)
@@ -247,10 +263,12 @@ export class Library {
       void this.resolveLink(id, video)
       return [video]
     }
+    const saved = Object.keys(settings.custom).flatMap((id) => getSong('yt-' + id) ?? [])
+    const library = saved.length ? [...allSongs, ...saved] : allSongs
     const list =
       this.filter === 'all'
-        ? allSongs
-        : allSongs.filter(
+        ? library
+        : library.filter(
             (s) =>
               s.kind === this.filter ||
               s.genre === this.filter ||

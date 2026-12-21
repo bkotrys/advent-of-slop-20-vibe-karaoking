@@ -197,7 +197,8 @@ function closeMatch(a: string, b: string) {
 const keys = new WeakMap<Song, { title: string; artist: string; text: string; words: string[] }>()
 function index(s: Song) {
   let key = keys.get(s)
-  if (!key) {
+  // A pasted video's initial ID can be replaced by its public YouTube title.
+  if (!key || (s.kind === 'video' && s.custom)) {
     const title = normalize(s.title),
       artist = normalize(s.artist)
     const text = title + ' ' + artist

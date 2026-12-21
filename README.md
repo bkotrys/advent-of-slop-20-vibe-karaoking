@@ -4,10 +4,11 @@
 
 Pick a song and try to earn five stars with a cat, a pigeon and a very patient dog. Switch between English and Polish with **EN / PL**.
 
-- Type a title or artist, or paste a YouTube video link. **Enter** opens the first match. The local index contains 245 YouTube songs and 12 studio tracks. **Search YouTube** opens a wider search in a new tab. Paste the result’s link back into the songbook.
+- Type a title or artist, or paste a YouTube video link. **Enter** opens the first match. The local index contains 245 YouTube songs and 12 studio tracks. **Search YouTube** opens a wider search in a new tab. Paste the result’s link anywhere in the songbook. Saved videos reappear in searches by title.
 - **Sing with mic** tracks your pitch in any octave on studio tracks. On YouTube, follow the video lyrics and build a streak by singing. A pasted video has no built-in pitch chart, so the game measures vocal activity. Optional text and LRC lyrics stay in the tab.
-- **Simulation** works without a microphone. Tap the pad or press **Space** as each dot crosses the yellow line. On video tracks the beat is approximate. Tap **Sync beat** four times with the music to align it. **P** pauses and resumes. Autoplay runs a demo and leaves personal bests alone.
+- **Simulation** works without a microphone. Tap the pad or press **Space** as each dot crosses the yellow line. On video tracks the beat is approximate. Tap **Sync beat** four times with the music to align it. **P** pauses and resumes. **Watch demo** lets the band play a full song and leaves personal bests alone.
 - Save favorites and queue songs for the next turn. Scores, settings, recent songs, favorites and the queue live in local browser storage. Mic audio is analyzed on the device and is never saved or uploaded by the app. Headphones help prevent the backing track from reaching the mic.
+- **Challenge a friend** after scoring points. Pass the mic or copy a link with the song, mode, score and settings. Targets use the honor system. No voice audio or pasted lyrics are in the link. [Try the cat's disco track](https://bkotrys.github.io/advent-of-slop-20-vibe-karaoking/#play=cat&mode=sim).
 
 ## Sources
 
@@ -18,6 +19,6 @@ Pick a song and try to earn five stars with a cat, a pigeon and a very patient d
 
 ## How it was made
 
-Built by the Codex agent with `gpt-6.3-astra`. Day 20 session usage at 2026-12-21 08:05 UTC, before deployment, was 42,101,720 tokens. This includes 41,990,850 input tokens (41,547,828 cached, including repeated context) and 110,870 output tokens.
+Built by the Codex agent with `gpt-6.3-astra`. Day 20 session usage measured at 2026-12-21 08:27 UTC was 58,013,890 tokens. This includes 57,873,426 input tokens (57,240,652 cached, including repeated context) and 140,464 output tokens.
 
 Use the Node version in [`.nvmrc`](./.nvmrc) and pnpm. Run `pnpm install`, `pnpm dev`, `pnpm test` and `pnpm build`. GitHub Actions tests and deploys `main` to Pages. There is no backend or API key. Some videos restrict embedding on localhost.

@@ -1,6 +1,6 @@
 import type { Song } from '../data/songs.ts'
 import { watch, youtubeSearch } from '../data/songs.ts'
-import { settings, tr as t, type Performance } from '../store.ts'
+import { settings, formatScore, tr as t, type Performance } from '../store.ts'
 import { esc, icon, sleeve, tip, yt } from './mark.ts'
 import { modeButtons } from './library.ts'
 import { mascot } from './mascot.ts'
@@ -71,9 +71,10 @@ export function markup(s: Song, lyrics: string) {
  </div>
  <div class="setup"></div>
  <dialog class="box options" aria-label="${t('Settings', 'Ustawienia')}"></dialog>
+ <dialog class="box challenge" aria-label="${t('Challenge a friend', 'Rzuć wyzwanie')}"></dialog>
  <dialog class="box captions" aria-labelledby="text-editor">
   <div class="dialog-top"><h2 id="text-editor">${t('Add lyrics', 'Dodaj tekst')}</h2>${tip('dismiss', t('Close', 'Zamknij'), 'X')}</div>
-  <p>${t('Paste LRC lyrics with timestamps, or one line at a time for evenly spaced lyrics. Leave this blank to follow the video.', 'Wklej tekst LRC ze znacznikami czasu lub zwykłe wersy pokazywane w równych odstępach. Zostaw puste, by śpiewać z filmem.')}</p>
+  <p>${t('Paste timed LRC lyrics or plain text, one line per phrase. Leave this blank to follow the video.', 'Wklej tekst LRC ze znacznikami czasu lub zwykły tekst podzielony na wersy. Zostaw puste pole, by śpiewać z filmem.')}</p>
   <textarea aria-labelledby="text-editor" rows="8" maxlength="16000" spellcheck="false" placeholder="[00:03.00] La la la&#10;[00:06.00] Meow, meow!">${esc(lyrics)}</textarea>
   <p class="small">${t('Only used in this tab.', 'Tylko w tej karcie.')}</p>
   <button data-do="text" class="chunk primary">${icon('Check')}${t('Apply', 'Zastosuj')}</button>
@@ -81,14 +82,17 @@ export function markup(s: Song, lyrics: string) {
  </div>`
 }
 
-export function ready(song: Song, canPlay: boolean) {
+export function ready(song: Song, canPlay: boolean, choice = settings.mode, target?: number) {
+  const title = target
+    ? (target === 10000 ? t('Match ', 'Wyrównaj ') : t('Beat ', 'Pobij ')) + formatScore(target)
+    : t('Ready to rock?', 'Gramy?')
   return `<div class="entrance">
-  <h2>${t('Ready to rock?', 'Gramy?')}</h2>
-  ${modeButtons(settings.mode, false)}
-  <p>${instructions(song, settings.mode)}</p>
-  <button data-do="start" class="chunk primary start" ${canPlay ? '' : 'disabled'}>${canPlay ? icon(settings.mode === 'mic' ? 'MicVocal' : 'Play', 23, settings.mode === 'sim') : icon('LoaderCircle', 23)}
-  ${!canPlay ? t('Loading video…', 'Wczytuję film…') : settings.mode === 'mic' ? t('Enable mic & sing', 'Włącz mikrofon i śpiewaj') : t('Start simulation', 'Zacznij symulację')}</button>
-  <button data-do="auto" class="link-button" ${canPlay ? '' : 'disabled'}>${icon('Disc3', 18)}${t('Watch autoplay', 'Obejrzyj pokaz')}</button>
+  <h2>${title}</h2>
+  ${modeButtons(choice, false)}
+  <p>${instructions(song, choice)}</p>
+  <button data-do="start" class="chunk primary start" ${canPlay ? '' : 'disabled'}>${canPlay ? icon(choice === 'mic' ? 'MicVocal' : 'Play', 23, choice === 'sim') : icon('LoaderCircle', 23)}
+  ${!canPlay ? t('Loading video…', 'Wczytuję film…') : choice === 'mic' ? t('Enable mic & sing', 'Włącz mikrofon i śpiewaj') : t('Start simulation', 'Zacznij symulację')}</button>
+  <button data-do="auto" class="link-button" ${canPlay ? '' : 'disabled'}>${icon('Disc3', 18)}${t('Watch demo', 'Obejrzyj pokaz')}</button>
  </div>`
 }
 export function instructions(song: Song, mode: Performance) {
@@ -150,11 +154,11 @@ const semis = (n: number) => stepper('key', signed(n), t('Key', 'Tonacja'), n <=
 const speed = (n: number) =>
   stepper('speed', String(Math.round(n * 100)), t('Tempo', 'Tempo'), n <= 0.7, n >= 1.3, '%')
 const bpm = (n: number) => stepper('bpm', String(n), t('Beat', 'Rytm'), n <= 55, n >= 205, ' BPM')
-export function setup(song: Song, prefs: Options) {
-  const best = settings.best[settings.mode + '-' + song.id]
+export function setup(song: Song, prefs: Options, choice = settings.mode) {
+  const best = settings.best[choice + '-' + song.id]
   return `<div class="setup-row">${song.kind === 'studio' ? semis(prefs.transpose) + speed(prefs.speed) : bpm(prefs.bpm)}
- ${best ? `<p class="best-result">${icon('Trophy', 18)}${t('Best', 'Rekord')} ${best.score.toLocaleString()}</p>` : ''}</div>
- <p class="privacy">${settings.mode === 'mic' ? icon('Headphones', 17) + t('Mic audio stays on your device. Nothing is recorded.', 'Dźwięk mikrofonu zostaje na urządzeniu. Niczego nie nagrywamy.') : icon('Gamepad2', 19) + t('Play with a keyboard, mouse or touchscreen.', 'Graj klawiaturą, myszką lub na ekranie dotykowym.')}</p>`
+ ${best ? `<p class="best-result">${icon('Trophy', 18)}${t('Best', 'Rekord')} ${formatScore(best.score)}</p>` : ''}</div>
+ <p class="privacy">${choice === 'mic' ? icon('Headphones', 17) + t('Mic audio stays on your device. Nothing is recorded.', 'Dźwięk mikrofonu zostaje na urządzeniu. Niczego nie nagrywamy.') : icon('Gamepad2', 19) + t('Play with a keyboard, mouse or touchscreen.', 'Graj klawiaturą, myszką lub na ekranie dotykowym.')}</p>`
 }
 export function options(song: Song, prefs: Options, playing: boolean, hasText: boolean) {
   const studio = song.kind === 'studio'

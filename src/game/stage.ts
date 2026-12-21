@@ -3,8 +3,18 @@ import { getSong } from '../data/songs.ts'
 import { scoreFor, type Score } from '../data/tunes.ts'
 import { Playback } from '../audio/playback.ts'
 import { Microphone, keyName, semitones, silent, type VoiceSample } from '../audio/pitch.ts'
-import { settings, save, tr as t, record, remember, toggle, type Performance } from '../store.ts'
-import { esc, icon, must, clock, toast } from '../ui/mark.ts'
+import {
+  settings,
+  save,
+  formatScore,
+  tr as t,
+  record,
+  remember,
+  toggle,
+  type Mode,
+  type Performance,
+} from '../store.ts'
+import { icon, must, clock, toast } from '../ui/mark.ts'
 import { Puppet } from '../ui/mascot.ts'
 import { Lane } from '../ui/lane.ts'
 import { Words } from '../ui/words.ts'
@@ -18,18 +28,19 @@ import {
   micFailure,
   switches,
   fallback,
-  award,
   type Options,
 } from '../ui/show.ts'
+import { results, challengeCard } from '../ui/results.ts'
+import { inviteURL, type Invitation, type Challenge } from './invite.ts'
 import { PlayerFrame } from './youtube.ts'
 import { lyrics, type Caption } from './subtitles.ts'
 import { Judge, chartFor, pulses, type Verdict } from './judge.ts'
 import '../ui/show.css'
+import '../ui/compact.css'
 
 const lyricSheets = new Map<string, string>()
 const tempos = new Map<string, number>()
 const defaults = (s: Song): Options => ({ speed: 1, transpose: 0, bpm: tempos.get(s.id) ?? s.bpm, offset: 0 })
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 type Phase =
   'ready' | 'loading' | 'waiting' | 'playing' | 'paused' | 'mic-error' | 'unavailable' | 'finished' | 'closed'
 
@@ -38,7 +49,25 @@ export function startStage(app: HTMLElement, song: Song, back: () => void, reque
   new Show(app, song, back, defaults(song), Math.max(0, index))
 }
 
+export function startInvite(app: HTMLElement, invite: Invitation, back: () => void) {
+  const { song, version, mode, points, speed, transpose, bpm } = invite
+  new Show(
+    app,
+    song,
+    back,
+    { speed, transpose, bpm, offset: 0 },
+    version,
+    mode,
+    points ? { mode, points } : undefined,
+  )
+}
+
 class Show {
+  private choice: Mode
+  private challenge?: Challenge
+  private get target() {
+    return this.challenge?.mode === this.choice ? this.challenge.points : undefined
+  }
   private app: HTMLElement
   private song: Song
   private back: () => void
@@ -80,7 +109,18 @@ class Show {
   private get sheet() {
     return lyricSheets.get(this.videoId) ?? ''
   }
-  constructor(app: HTMLElement, song: Song, back: () => void, prefs: Options, version = 0) {
+  constructor(
+    app: HTMLElement,
+    song: Song,
+    back: () => void,
+    prefs: Options,
+    version = 0,
+    choice = settings.mode,
+    challenge?: Challenge,
+  ) {
+    document.documentElement.lang = settings.lang
+    this.choice = choice
+    this.challenge = challenge
     this.app = app
     this.song = song
     this.back = back
@@ -170,6 +210,19 @@ class Show {
     this.q('.intro').innerHTML = ''
     this.q('.setup').innerHTML = ''
   }
+  // The interval before the first PLAYING event can include a pre-roll.
+  // Show manual controls only if the player signals that autoplay was blocked.
+  private cuePlayer(restart: boolean) {
+    this.setPhase('waiting')
+    this.mic?.pause(true)
+    this.q('.intro').innerHTML = `<div class="entrance" role="status">
+      <div class="soundwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <h2>${t('On standby', 'Za chwilę')}</h2>
+      <p>${t('Scoring starts with the song, after any ads. If the video is paused, press Play in the player.', 'Punkty liczymy od początku piosenki, po ewentualnych reklamach. Jeśli film jest wstrzymany, uruchom go w odtwarzaczu.')}</p>
+      <button class="link-button" data-do="again">${icon('X', 17)}${t('Cancel', 'Anuluj')}</button>
+    </div>`
+    this.player?.play(restart)
+  }
   private waitForPlayer() {
     if (this.phase !== 'waiting') return
     this.q('.intro').innerHTML =
@@ -177,9 +230,14 @@ class Show {
   }
   private renderReady() {
     if (this.phase !== 'ready') return
-    this.q('.intro').innerHTML = ready(this.song, this.song.kind === 'studio' || this.ready)
-    this.q('.setup').innerHTML = setup(this.song, this.prefs)
-    this.q('.theater').dataset.mode = settings.mode
+    this.q('.intro').innerHTML = ready(
+      this.song,
+      this.song.kind === 'studio' || this.ready,
+      this.choice,
+      this.target,
+    )
+    this.q('.setup').innerHTML = setup(this.song, this.prefs, this.choice)
+    this.q('.theater').dataset.mode = this.choice
   }
   private layoutOptions() {
     this.q('.options').innerHTML = options(this.song, this.prefs, !!this.judge, !!this.sheet)
@@ -192,7 +250,7 @@ class Show {
         if (!this.judge) this.begin()
         else this.run()
       } else if (this.phase === 'paused') {
-        if (this.app.querySelector('dialog[open]')) this.player?.pause()
+        if (document.hidden || this.app.querySelector('dialog[open]')) this.player?.pause()
         else void this.resume()
       }
     } else if (value === 2 && this.phase === 'playing' && this.time < this.length - 0.28) {
@@ -227,10 +285,7 @@ class Show {
       if (this.phaseChanged()) return
       if (player) {
         player.setVolume(settings.volume)
-        this.setPhase('waiting')
-        player.play(true)
-        await delay(1400)
-        this.waitForPlayer()
+        this.cuePlayer(true)
       } else this.begin()
     } catch (error) {
       if (this.phaseChanged()) return
@@ -252,6 +307,15 @@ class Show {
     this.player?.pause()
     this.audio?.close()
     this.audio = undefined
+    this.judge = undefined
+    this.downbeat = 0
+    this.syncs = []
+    this.unranked = false
+    this.lastKey = ''
+    this.q('.verdict').textContent = ''
+    this.lastGrade = -Infinity
+    this.lastClock = ''
+    this.words.reset()
     this.q('.below').hidden = true
     this.q('.intro').innerHTML = micFailure()
   }
@@ -281,7 +345,9 @@ class Show {
     if (mode !== 'auto') remember(song)
     this.q('.below').hidden = false
     this.q('.mode-label').innerHTML =
-      (mode === 'mic' ? icon('Mic', 18) : icon('Gamepad2', 19)) + playName(mode)
+      this.target && mode !== 'auto'
+        ? icon('Trophy', 18) + t('Target ', 'Cel ') + formatScore(this.target)
+        : (mode === 'mic' ? icon('Mic', 18) : icon('Gamepad2', 19)) + playName(mode)
     this.q('.words').hidden = song.kind === 'video' && !this.captions.length
     this.q('.theater').classList.toggle('has-words', this.captions.length > 0)
     this.updateDeck()
@@ -292,14 +358,16 @@ class Show {
       this.score ? this.score.high + prefs.transpose : 0,
     )
     this.run()
-    if (document.hidden) this.pause()
   }
   private run() {
     this.setPhase('playing')
     this.q('.intro').innerHTML = ''
     this.pauseButton(false)
-    this.mic?.pause(false)
-    this.q('.theater').classList.remove('waiting')
+    this.updateScore()
+    if (document.hidden || this.app.querySelector('dialog[open]')) {
+      this.resumeAfter = !document.hidden
+      this.pause()
+    } else this.mic?.pause(false)
   }
   private updateDeck() {
     const guide = this.app.querySelector('.guide')
@@ -331,19 +399,16 @@ class Show {
       await this.audio?.resume()
       if (this.phase !== 'paused') return
       if (this.player && !this.player.playing) {
-        this.setPhase('waiting')
-        this.player.play()
-        await delay(1100)
-        this.waitForPlayer()
+        this.cuePlayer(false)
       } else this.run()
     } finally {
       this.starting = false
     }
   }
   private visibility = () => {
-    if (document.hidden && this.phase === 'playing') {
-      if (this.song.kind === 'studio') this.pause()
-      else this.player?.pause()
+    if (document.hidden) {
+      this.resumeAfter = false
+      this.pause()
     }
   }
   private sleep = () => {
@@ -509,7 +574,7 @@ class Show {
     this.app.querySelectorAll('.stars svg').forEach((el, i) => el.classList.toggle('lit', i < judge.stars))
   }
   private tap() {
-    if (this.phase !== 'playing' || this.mode !== 'sim') return
+    if (this.phase !== 'playing' || this.mode !== 'sim' || (this.player && !this.player.playing)) return
     const now = this.player?.position ?? this.audio!.time()
     this.judge?.tap(now)
     const btn = this.q('.tap')
@@ -555,25 +620,8 @@ class Show {
     this.q('.words').hidden = true
     const result =
       mode === 'auto' || this.unranked ? null : record(song, mode, judge.score, judge.best, judge.stars)
-    const [rank, quip] = award(judge.stars)
-    const title = mode === 'auto' ? t('Your turn!', 'Twoja kolej!') : rank
     const next = getSong(settings.queue[0] ?? '')
-    const encore =
-      mode === 'auto' ? t('Play it yourself', 'Zagraj samodzielnie') : t('Play again', 'Jeszcze raz')
-    this.q('.intro').innerHTML = `<div class="result" aria-live="polite">
-   <div class="award-line">${icon('Trophy', 18)}${result ? (result.improved && judge.score > 0 ? t('Personal best', 'Nowy rekord') : playName(mode)) : mode === 'auto' ? t('Demo finished', 'Koniec pokazu') : t('Practice round', 'Trening')}</div>
-   <h2>${title}</h2><p>${mode === 'auto' ? t('The band is warmed up. Take the mic or tap along.', 'Zespół jest rozgrzany. Chwyć mikrofon lub zagraj w rytm.') : quip}</p>
-   ${
-     mode === 'auto'
-       ? ''
-       : `<div class="result-stars">${Array.from({ length: 5 }, (_, i) => icon('Star', 29, i < judge.stars)).join('')}</div>
-   <div class="breakdown"><span><b>${judge.score.toLocaleString()}</b>${t('Points', 'Punkty')}</span><span><b>${judge.best}</b>${t('Best streak', 'Seria')}</span><span><b>${judge.counts.perfect}</b>${t('Perfect', 'Idealnie')}</span></div>`
-   }
-   <div class="finish-actions">
-   ${next ? `<button data-do="next" class="chunk primary" title="${esc(next.title)}">${icon('SkipForward', 18)}${t('Next song', 'Następny utwór')}</button>` : ''}
-   <button data-do="again" class="chunk ${next ? '' : 'primary'}">${icon('RotateCcw', 17)}${encore}</button></div>
-   <button data-do="back" class="link-button">${icon('BookOpen', 18)}${t('Songbook', 'Śpiewnik')}</button>
-   </div>`
+    this.q('.intro').innerHTML = results(judge, next, result, this.target)
     if (settings.effects) this.audio?.synth.finale(song.kind === 'studio' ? song.root : 60, judge.stars)
     if (!this.reduced) this.burst(54)
   }
@@ -601,7 +649,7 @@ class Show {
         p.offset = Math.max(-300, Math.min(300, p.offset + delta * 5))
         break
     }
-    if (this.phase === 'ready') this.q('.setup').innerHTML = setup(this.song, p)
+    if (this.phase === 'ready') this.q('.setup').innerHTML = setup(this.song, p, this.choice)
     if (this.q<HTMLDialogElement>('.options').open) this.layoutOptions()
   }
   private openDialog(selector: string) {
@@ -610,6 +658,22 @@ class Show {
     if (selector === '.options') this.layoutOptions()
     if (selector === '.captions') this.q<HTMLTextAreaElement>('.captions textarea').value = this.sheet
     this.q<HTMLDialogElement>(selector).showModal()
+  }
+  private async copyInvite() {
+    const input = this.q<HTMLInputElement>('.invite-url')
+    const button = this.q('.challenge [data-do="copy"]')
+    const feedback = this.q('.challenge .copy-feedback')
+    try {
+      await navigator.clipboard.writeText(input.value)
+      button.innerHTML = icon('Check', 18) + t('Copied!', 'Skopiowano!')
+    } catch {
+      input.focus()
+      input.select()
+      feedback.textContent = t(
+        'Select Copy on the highlighted link.',
+        'Wybierz „Kopiuj” na zaznaczonym linku.',
+      )
+    }
   }
   private change = (e: Event) => {
     const node = e.target
@@ -645,20 +709,42 @@ class Show {
       return
     }
     switch (action) {
+      case 'challenge': {
+        if (this.phase !== 'finished' || !this.judge?.score || this.mode === 'auto' || this.unranked) return
+        const url = inviteURL(location.href, {
+          song: this.song,
+          mode: this.mode,
+          points: this.judge.score,
+          version: this.version,
+          ...this.prefs,
+        })
+        this.q('.challenge').innerHTML = challengeCard(url, this.song, this.judge.score)
+        this.openDialog('.challenge')
+        break
+      }
+      case 'copy':
+        void this.copyInvite()
+        break
+      case 'pass':
+        if (this.judge?.score && this.mode !== 'auto') {
+          this.challenge = { mode: this.mode, points: this.judge.score }
+          this.again()
+        }
+        break
       case 'back':
         this.leave()
         break
       case 'mic':
       case 'sim':
-        settings.mode = action
+        this.choice = settings.mode = action
         save()
         this.renderReady()
         break
       case 'start':
-        void this.start(settings.mode)
+        void this.start(this.choice)
         break
       case 'simulate':
-        settings.mode = 'sim'
+        this.choice = settings.mode = 'sim'
         save()
         void this.start('sim')
         break
@@ -759,7 +845,12 @@ class Show {
     if (!space && e.key !== 'Enter' && e.key.toLowerCase() !== 'p') return
     e.preventDefault()
     if (e.repeat) return
-    if (this.phase === 'ready' && settings.mode === 'sim' && (this.ready || this.song.kind === 'studio')) {
+    if (
+      this.phase === 'ready' &&
+      this.choice === 'sim' &&
+      (space || e.key === 'Enter') &&
+      (this.ready || this.song.kind === 'studio')
+    ) {
       void this.start('sim')
       return
     }
@@ -774,7 +865,15 @@ class Show {
   private again(song = this.song, version = this.version) {
     const same = song.id === this.song.id
     this.destroy()
-    new Show(this.app, song, this.back, same ? this.prefs : defaults(song), same ? version : 0)
+    new Show(
+      this.app,
+      song,
+      this.back,
+      same ? this.prefs : defaults(song),
+      same ? version : 0,
+      same ? this.choice : settings.mode,
+      same && version === this.version ? this.challenge : undefined,
+    )
   }
   private leave() {
     this.destroy()

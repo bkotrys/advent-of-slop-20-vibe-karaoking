@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { Detector, semitones, silent } from '../src/audio/pitch.ts'
 import { hz } from '../src/audio/synth.ts'
 import { chartFor, Judge, pulses } from '../src/game/judge.ts'
-import { originals } from '../src/data/songs.ts'
+import { fromURL, getSong, originals, youtube } from '../src/data/songs.ts'
+import { inviteURL, readInvite } from '../src/game/invite.ts'
 import { scoreFor } from '../src/data/tunes.ts'
 
 const vocal = (midi) => ({ midi, hz: hz(midi), rms: 0.15, confidence: 1 })
@@ -118,4 +119,45 @@ test('sync keeps judged beats and replaces only the future pulse', () => {
   assert.equal(judge.next.time, 1.8)
   judge.tap(1.8)
   assert.equal(judge.combo, 3)
+})
+test('a challenge shares just the selected song, settings and target, even on a subpath', () => {
+  const song = getSong('cat')
+  const base = 'https://example.org/advent/?q=private#previous'
+  const invite = { song, version: 0, mode: 'mic', points: 8790, speed: 0.7, transpose: -4, bpm: song.bpm }
+  const link = inviteURL(base, { ...invite, lyrics: 'private', offset: 45 })
+  assert.equal(link, 'https://example.org/advent/#play=cat&mode=mic&score=8790&speed=70&key=-4')
+  assert.deepEqual(readInvite(new URL(link).hash), invite)
+  assert.equal(readInvite('#play=cat').mode, 'sim')
+  assert.equal(readInvite('#play=tree&mode=mic&score=10000').points, 10000)
+})
+test('links preserve the exact YouTube version and pulse including user-supplied videos', () => {
+  for (const song of [youtube.find((s) => s.ids.length > 1), fromURL('x7L4M3kP_Aa', 'My private title')]) {
+    const version = song.ids.length - 1
+    const invite = { song, version, mode: 'sim', points: 4500, speed: 1, transpose: 0, bpm: 144 }
+    const link = inviteURL('https://example.org/', invite)
+    assert.equal(link, 'https://example.org/#play=yt-' + song.ids[version] + '&mode=sim&score=4500&bpm=144')
+    assert.deepEqual(readInvite(new URL(link).hash), invite)
+  }
+})
+test('invalid game links and out of range values fall back safely', () => {
+  for (const hash of [
+    '',
+    '#x=foo',
+    '#play=spotify',
+    '#play=yt-abc',
+    '#play=yt-%3Cscript%3E',
+    '#+',
+    '#play=cat' + 'a'.repeat(200),
+  ])
+    assert.equal(readInvite(hash), undefined)
+  const song = getSong('twinkle')
+  assert.deepEqual(readInvite('#play=twinkle&mode=auto&score=10001&bpm=0&speed=99&key=7'), {
+    song,
+    version: 0,
+    mode: 'sim',
+    points: undefined,
+    speed: 1,
+    transpose: 0,
+    bpm: song.bpm,
+  })
 })

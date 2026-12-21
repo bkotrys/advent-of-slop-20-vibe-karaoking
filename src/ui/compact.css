@@ -1,0 +1,614 @@
+/* Keep the pad within reach when a short screen leaves no room
+   for a second row of video controls. */
+@media (max-width: 820px) and (min-height: 500px) {
+  .theater-video[data-state='playing'] .arena .performance {
+    height: clamp(112px, calc(100dvh - max(200px, 53vw) - 370px), 300px);
+  }
+  .theater-video[data-state='playing'] .lane {
+    height: clamp(58px, 9dvh, 85px);
+  }
+  .theater-video[data-state='playing'] .deck {
+    min-height: 52px;
+  }
+  .theater-video[data-state='playing'] .transport {
+    margin: 7px auto 4px;
+  }
+  .theater-video[data-state='playing'] .below {
+    margin-top: 11px;
+  }
+  .theater-video.has-words[data-state='playing'] .arena .performance {
+    min-height: 155px;
+  }
+  .theater-video.has-words[data-state='playing'] .current {
+    font-size: clamp(17px, 5vw, 25px);
+  }
+}
+@media (max-height: 650px) and (max-width: 540px) {
+  .theater-video[data-state='playing'] .video-area {
+    gap: 4px;
+  }
+  .theater-video[data-state='playing'] .arena {
+    gap: 4px;
+  }
+  .theater-video[data-state='playing'] .show-top {
+    margin-bottom: 5px;
+  }
+  .theater-video[data-state='playing'] .performance .artist {
+    inset: 23px 0 23px;
+  }
+  .theater-video[data-state='playing'] .arena .performance {
+    height: clamp(82px, calc(100dvh - max(200px, 53vw) - 283px), 144px);
+  }
+  .theater-video[data-state='playing'] .stars {
+    top: 5px;
+  }
+  .theater-video[data-state='playing'] .verdict {
+    font-size: 17px;
+    bottom: 2px;
+  }
+  .theater-video.has-words[data-state='playing'] .arena .performance {
+    min-height: 113px;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .artist {
+    display: none;
+  }
+  .theater-video.has-words[data-state='playing'] .words {
+    min-height: 54px;
+  }
+  .theater-video.has-words[data-state='playing'] .coming {
+    font-size: 13px;
+  }
+  .theater-video.has-words[data-state='playing'] .verdict {
+    bottom: auto;
+    top: 15px;
+    left: 25%;
+    width: 50%;
+  }
+  .theater-video[data-state='playing'] .lane {
+    height: 50px;
+  }
+  .theater-video[data-state='playing'] .deck {
+    min-height: 44px;
+  }
+  .theater-video[data-state='playing'] .tap {
+    min-height: 43px;
+  }
+  .theater-video[data-state='playing'] .transport {
+    margin: 6px auto 3px;
+  }
+}
+@media (min-width: 540px) and (max-height: 650px) and (orientation: landscape) {
+  .show .theater {
+    width: 95%;
+    padding: 29px 0 7px;
+    min-width: 0;
+    max-width: 1170px;
+    min-height: 0;
+  }
+  .show .theater .show-top {
+    min-height: 36px;
+    margin-bottom: 7px;
+    gap: 8px;
+  }
+  .show-top .now-song {
+    flex: 1;
+  }
+  .show-top .now-song h1 {
+    font-size: 19px;
+  }
+  .show-top .now-song p {
+    margin: 0;
+    font-size: 12px;
+  }
+  .show .theater .now-song .sleeve {
+    width: 36px;
+  }
+  .show-top .exit {
+    min-height: 35px;
+    font-size: 14px;
+  }
+  .theater .show-tools .icon-btn {
+    width: 34px;
+    height: 34px;
+    border: 0;
+  }
+  .theater .show-tools svg {
+    width: 18px;
+    height: 18px;
+  }
+  .show .theater .performance {
+    border-radius: 18px;
+    box-shadow: 2px 3px var(--ink);
+  }
+  .theater .below {
+    margin-top: 9px;
+  }
+  .theater .lane {
+    height: clamp(50px, 12dvh, 75px);
+  }
+  .theater .lane-wrap {
+    border-radius: 12px;
+  }
+  .theater .transport {
+    margin: 6px auto 3px;
+  }
+  .transport time {
+    font-size: 12px;
+  }
+  .theater .deck {
+    min-height: 44px;
+  }
+  .theater .deck button {
+    height: 38px;
+    min-height: 0;
+    font-size: 14px;
+  }
+  .theater .deck .tap {
+    min-height: 43px;
+    height: auto;
+    padding: 5px 16px;
+  }
+  .theater .guide,
+  .theater .sync {
+    padding: 0 10px;
+  }
+  .theater .guide span,
+  .theater .sync span {
+    display: none;
+  }
+  .theater-studio[data-mode][data-state='playing'] .performance {
+    height: max(120px, calc(100dvh - 174px - clamp(50px, 12dvh, 75px)));
+    min-height: 0;
+    --top: 22px;
+    --lyrics: clamp(57px, 15dvh, 93px);
+  }
+  .theater-studio[data-mode='mic'] .lane {
+    height: clamp(60px, 15dvh, 90px);
+  }
+  .theater-studio[data-mode='mic'][data-state='playing'] .performance {
+    height: max(120px, calc(100dvh - 174px - clamp(60px, 15dvh, 90px)));
+  }
+  .theater-studio[data-state='playing'] .artist {
+    padding: 4px 0 0;
+  }
+  .theater-studio .points,
+  .theater-studio .combo {
+    top: 12px;
+    gap: 1px;
+  }
+  .theater-studio .points {
+    left: 16px;
+  }
+  .theater-studio .combo {
+    right: 16px;
+  }
+  .theater .points b,
+  .theater .combo b {
+    font-size: clamp(24px, 6dvh, 36px);
+  }
+  .theater .points span,
+  .theater .combo span {
+    font-size: 13px;
+  }
+  .theater .stars {
+    top: 8px;
+    gap: 4px;
+  }
+  .theater .stars svg {
+    width: 16px;
+    height: 16px;
+  }
+  .theater-studio .words {
+    padding: 4px 8px 7px;
+    gap: 4px;
+  }
+  .theater-studio .current {
+    font-size: clamp(21px, min(6.7dvh, 151vw / var(--chars)), 40px);
+  }
+  .theater-studio .coming {
+    font-size: clamp(14px, 4dvh, 22px);
+  }
+  .theater-studio .verdict {
+    left: 65%;
+    top: 33%;
+    width: 30%;
+    bottom: auto;
+    font-size: clamp(18px, 4.2dvh, 28px);
+  }
+  .theater-studio .counter {
+    left: 20%;
+    top: 27%;
+    font-size: 45px;
+  }
+  .theater-studio[data-mode]:not([data-state='playing'], [data-state='finished']) .performance {
+    height: max(244px, calc(100dvh - 158px));
+    min-height: 0;
+  }
+  .theater-studio[data-mode]:not([data-state='playing']) .artist {
+    inset: 8% auto auto 0;
+    height: 83%;
+    width: 42%;
+    padding: 0;
+  }
+  .theater-studio[data-mode] .intro {
+    inset: 0 1% 0 41%;
+    width: auto;
+    min-height: 0;
+    padding: 5px;
+  }
+  .show .theater .intro h2 {
+    font-size: clamp(24px, 5.9dvh, 36px);
+  }
+  .show .theater .intro .entrance p {
+    font-size: clamp(13px, 3.2dvh, 16px);
+    line-height: 1.26;
+  }
+  .show .theater .intro .modes {
+    gap: 6px;
+    margin: 9px auto;
+  }
+  .show .theater .intro .modes button:not(.how) {
+    padding: 0 9px;
+    min-height: 35px;
+    font-size: 13px;
+    gap: 4px;
+    flex: none;
+  }
+  .show .theater .intro .modes svg {
+    width: 17px;
+  }
+  .show .theater .intro .entrance .chunk {
+    font-size: 15px;
+    padding: 8px 14px;
+    min-height: 40px;
+    margin: 10px auto 4px;
+  }
+  .show .theater .intro .link-button {
+    font-size: 13px;
+    margin: 1px auto 0;
+    min-height: 32px;
+  }
+  .show .theater .setup {
+    margin-top: 13px;
+  }
+  .theater .setup-row {
+    gap: 10px 22px;
+  }
+  .theater .setup-row .setting {
+    font-size: 14px;
+    gap: 9px;
+  }
+  .theater .privacy {
+    font-size: 12px;
+    margin: 6px auto;
+  }
+}
+@media (min-width: 540px) and (max-height: 650px) and (orientation: landscape) {
+  .theater-video:not([data-state='finished']) .arena {
+    grid-template-columns: minmax(0, 1.3fr) minmax(279px, 1fr);
+    gap: 10px;
+  }
+  .theater-video:not([data-state='finished']) .arena .performance {
+    min-height: 230px;
+    height: 100%;
+  }
+  .theater-video:not([data-state='finished']) .arena .intro {
+    inset: 0;
+    padding: 10px;
+    position: absolute;
+  }
+  .theater-video .switch-link {
+    gap: 7px;
+    row-gap: 0;
+  }
+  .theater-video .switch-link > * {
+    font-size: 12px;
+    min-height: 30px;
+    gap: 4px;
+  }
+  .theater-video .switch-link svg {
+    width: 15px;
+  }
+  .theater-video .video-area {
+    gap: 5px;
+  }
+  .theater-video .frame {
+    height: min(100dvh - 130px, 32vw);
+    aspect-ratio: auto;
+  }
+  .theater-video[data-state='playing'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(235px, 1fr);
+    grid-template-rows: auto minmax(105px, 1fr) auto;
+    height: 100dvh;
+    column-gap: 12px;
+  }
+  .theater-video[data-state='playing'] .show-top {
+    grid-column: span 2;
+  }
+  .theater-video[data-state='playing'] .arena {
+    display: contents;
+  }
+  .theater-video[data-state='playing'] .video-area {
+    grid-area: 2/1/4/2;
+    min-height: 235px;
+    justify-content: start;
+  }
+  .theater-video[data-state='playing'] .video {
+    flex: 1;
+    display: grid;
+  }
+  .theater-video[data-state='playing'] .frame {
+    height: 100%;
+  }
+  .show .theater-video[data-state='playing'] .arena .performance {
+    grid-area: 2/2;
+    min-height: 0;
+  }
+  .theater-video[data-state='playing'] .below {
+    grid-area: 3/2;
+    min-width: 0;
+  }
+  .theater-video[data-state='playing'] .deck {
+    grid-template-columns: 1fr minmax(92px, auto) 1fr;
+    gap: 4px;
+  }
+  .theater-video[data-state='playing'] .tap kbd,
+  .theater-video[data-state='playing'] .mode-label {
+    display: none;
+  }
+  .theater-video[data-state='playing'] .deck-left {
+    gap: 4px;
+  }
+  .theater-video[data-state='playing'] .deck .tap {
+    min-width: 0;
+  }
+  .theater-video[data-state='playing'] .deck .sync {
+    font-size: 12px;
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .theater-video[data-state='playing'] .peak {
+    gap: 2px;
+  }
+  .theater-video[data-state='playing'] .peak i {
+    width: 3px;
+  }
+  .theater-video[data-state='playing'] .voice {
+    gap: 6px;
+    justify-content: center;
+  }
+  .theater-video[data-state='playing'] .voice b {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .theater-video[data-state='playing'] .performance .artist {
+    inset: 26px 0 29px;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .artist {
+    inset: 10px 0 85px;
+  }
+  .theater-video.has-words[data-state='playing'] .words {
+    min-height: 62px;
+    padding: 0 4px 8px;
+    gap: 5px;
+  }
+  .theater-video.has-words[data-state='playing'] .current {
+    font-size: clamp(16px, 2.1vw, 25px);
+  }
+  .theater-video.has-words[data-state='playing'] .coming {
+    font-size: 14px;
+  }
+  .theater-video[data-state='playing'] .verdict {
+    font-size: 20px;
+    bottom: 4px;
+  }
+  .theater-video.has-words[data-state='playing'] .verdict {
+    bottom: 66px;
+  }
+  .theater-video[data-state='playing'] .points {
+    top: 8px;
+    left: 9px;
+  }
+  .theater-video[data-state='playing'] .combo {
+    top: 8px;
+    right: 9px;
+  }
+  .theater-video[data-state='playing'] :is(.combo, .points) b {
+    font-size: 21px;
+  }
+  .theater-video[data-state='playing'] .stars svg {
+    width: 13px;
+  }
+  .theater-video[data-state='playing'] .counter {
+    font-size: 42px;
+  }
+  .theater-video[data-state='playing'] .demo {
+    font-size: 14px;
+  }
+  .theater-video[data-state='playing'] .demo svg {
+    display: none;
+  }
+  .theater-video .offline {
+    padding: 10px;
+    min-height: 250px;
+    gap: 5px;
+  }
+  .theater-video .offline h2 {
+    font-size: 24px;
+  }
+  .theater-video .offline p,
+  .theater-video .offline a {
+    font-size: 13px;
+  }
+  .show .theater[data-state='finished'] .performance {
+    height: max(288px, calc(100dvh - 90px));
+    min-height: 0;
+  }
+  .show .theater[data-state='finished'] .intro {
+    inset: 0 0 0 37%;
+    width: auto;
+    min-height: 0;
+    padding: 6px;
+  }
+  .show .theater[data-state='finished'] .artist {
+    inset: 10% auto auto 0;
+    height: 80%;
+    width: 40%;
+  }
+  .show .theater .result {
+    gap: 6px;
+  }
+  .show .theater .result p {
+    font-size: 14px;
+  }
+  .show .theater .breakdown {
+    margin-bottom: 3px;
+  }
+  .show .theater .breakdown b {
+    font-size: 24px;
+  }
+  .show .theater .finish-actions .chunk {
+    min-height: 40px;
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+}
+@media (min-width: 540px) and (max-width: 760px) and (max-height: 650px) and (orientation: landscape) {
+  .theater-video[data-state='playing'] .deck .again {
+    display: none;
+  }
+  .theater-video .switch-link svg:not(:first-child) {
+    display: none;
+  }
+  .theater-video .switch-link > * {
+    font-size: 11px;
+  }
+  .theater-video[data-state='playing'] .stars {
+    gap: 1px;
+  }
+  .theater-video[data-state='playing'] .stars svg {
+    width: 12px;
+  }
+  .theater-video[data-state='playing'] .deck .tap {
+    padding: 5px 10px;
+  }
+  .theater-video[data-state='playing'] .performance .verdict {
+    font-size: 17px;
+  }
+  .theater-video[data-state='playing'] .deck .sync {
+    min-width: 50px;
+  }
+  .theater-video[data-state='playing'] .deck .pause {
+    width: 36px;
+  }
+  .theater-video[data-state='playing'] .deck .demo {
+    font-size: 12px;
+  }
+}
+/* The song and video panels can have very different aspect ratios.
+   On shallow panels reserve the top band exclusively for feedback. */
+.theater-video[data-state='playing'] .performance {
+  container: video-stage / size;
+}
+@container video-stage (max-height: 214px) {
+  .theater-video.has-words[data-state='playing'] .performance .artist {
+    inset: 23px 0 96px;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .stars {
+    display: none;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .words {
+    gap: 4px;
+    padding: 0 4px 8px;
+    min-height: 71px;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .coming {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .current {
+    font-size: clamp(16px, 5.2cqw, 20px);
+  }
+  .theater-video.has-words[data-state='playing'] .performance .verdict,
+  .theater-video.has-words[data-state='playing'] .performance .counter {
+    inset: 6px 26% auto;
+    width: auto;
+    font-size: 17px;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .counter {
+    font-size: 32px;
+  }
+}
+@container video-stage (max-height: 154px) {
+  .theater-video.has-words[data-state='playing'] .performance .artist {
+    display: none;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .points,
+  .theater-video.has-words[data-state='playing'] .performance .combo {
+    top: 5px;
+    gap: 0;
+  }
+  .theater-video.has-words[data-state='playing'] .performance :is(.points, .combo) span {
+    font-size: 11px;
+  }
+  .theater-video.has-words[data-state='playing'] .performance :is(.points, .combo) b {
+    font-size: 19px;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .words {
+    min-height: 53px;
+    padding: 0 2px 6px;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .current {
+    font-size: clamp(15px, 5.1cqw, 18px);
+  }
+  .theater-video.has-words[data-state='playing'] .performance .verdict {
+    font-size: 14px;
+  }
+}
+@container video-stage (max-height: 114px) {
+  .theater-video.has-words[data-state='playing'] .performance .words {
+    min-height: 42px;
+  }
+  .theater-video.has-words[data-state='playing'] .performance .coming {
+    display: none;
+  }
+}
+@media (min-width: 540px) and (max-height: 348px) and (orientation: landscape) {
+  .show .theater-studio .show-top {
+    height: 34px;
+    margin-bottom: 3px;
+  }
+  .show .theater-studio .below {
+    margin-top: 7px;
+  }
+  .show .theater-studio .transport {
+    margin: 3px auto;
+  }
+  .show .theater-studio[data-mode][data-state='playing'] .performance {
+    height: max(100px, calc(100dvh - 211px));
+    --lyrics: 51px;
+    --top: 18px;
+  }
+  .show .theater-studio[data-mode='mic'] .lane {
+    height: 53px;
+  }
+  .show .theater-studio[data-mode='mic'] .performance {
+    height: max(100px, calc(100dvh - 215px));
+  }
+  .show .theater-studio .words {
+    gap: 2px;
+    padding: 2px 2px 5px;
+  }
+  .show .theater-studio .current {
+    font-size: 20px;
+  }
+}
+@media (max-width: 539px) and (max-height: 600px) {
+  .theater-video.has-words[data-state='playing'] .arena .performance {
+    min-height: 95px;
+  }
+}

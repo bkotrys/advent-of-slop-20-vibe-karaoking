@@ -53,13 +53,19 @@ export const settings: Settings = {
   effects: prefs.effects !== false,
 }
 export const tr = (en: string, pl: string) => (settings.lang === 'pl' ? pl : en)
-export function save() {
+export const formatScore = (value: number) => value.toLocaleString(tr('en-US', 'pl-PL'))
+function savedTitles() {
   const custom: Record<string, string> = {}
   for (const id of [...settings.recent, ...settings.favorites, ...settings.queue]) {
     const s = getSong(id)
     if (s?.kind === 'video' && s.custom) custom[s.ids[0]!] = s.title
   }
-  settings.custom = custom
+  return custom
+}
+// Restore the searchable titles as soon as the songbook is constructed.
+settings.custom = savedTitles()
+export function save() {
+  settings.custom = savedTitles()
   try {
     localStorage.setItem(key, JSON.stringify(settings))
   } catch {
