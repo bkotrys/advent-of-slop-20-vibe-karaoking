@@ -1,9 +1,10 @@
 {
-  "name": "advent-of-slop-entry",
+  "name": "advent-of-slop-20-vibe-karaoking",
   "type": "module",
   "private": true,
   "scripts": {
     "dev": "vite",
+    "test": "node --test tests/*.test.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview"
   },
@@ -11,5 +12,10 @@
   "devDependencies": {
     "typescript": "^7.0.2",
     "vite": "^8.3.8"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/nunito-sans": "^5.3.1",
+    "lucide": "^1.91.0"
   }
 }
